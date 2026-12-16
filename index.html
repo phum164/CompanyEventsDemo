@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company Events | Web Demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="shell">
+    <button id="menu" class="shell-button" aria-label="Toggle navigation">☰</button>
+    <span class="brand">Company Events</span>
+    <div class="shell-right">
+      <span class="demo-label">DEMO</span>
+      <label class="role-label">Role <select id="role" aria-label="Demo role"><option value="admin">Admin</option><option value="employee">Employee</option></select></label>
+      <label class="role-label" id="employee-wrap" hidden>Employee <select id="employee" aria-label="Demo employee"></select></label>
+      <button class="shell-button info-button" id="help" aria-label="Demo guide">?</button>
+      <button class="shell-button info-button" id="notifications" aria-label="Notifications">♧</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside id="sidebar"><nav id="nav" aria-label="Main navigation"></nav><footer><button class="link" id="reset">Reset demo data</button></footer></aside>
+    <main id="app" aria-live="polite"></main>
+  </div>
+  <dialog id="dialog"><form id="modal-form"><header id="dialog-title"></header><div id="dialog-body"></div><footer id="dialog-actions"></footer></form></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

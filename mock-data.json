@@ -1,0 +1,484 @@
+{
+  "employees": [
+    {
+      "id": "EMP001",
+      "name": "Employee 001",
+      "department": "IT",
+      "primaryProjectId": "PRJ-ERP"
+    },
+    {
+      "id": "EMP002",
+      "name": "Employee 002",
+      "department": "HR",
+      "primaryProjectId": "PRJ-PORTAL"
+    },
+    {
+      "id": "EMP003",
+      "name": "Employee 003",
+      "department": "Finance",
+      "primaryProjectId": "PRJ-ERP"
+    },
+    {
+      "id": "EMP004",
+      "name": "Employee 004",
+      "department": "Operations",
+      "primaryProjectId": "PRJ-PORTAL"
+    },
+    {
+      "id": "EMP005",
+      "name": "Employee 005",
+      "department": "Sales",
+      "primaryProjectId": "PRJ-PORTAL"
+    },
+    {
+      "id": "EMP006",
+      "name": "Employee 006",
+      "department": "IT",
+      "primaryProjectId": "PRJ-ERP"
+    }
+  ],
+  "teams": [
+    {
+      "id": "PRJ-ERP",
+      "name": "ERP Rollout",
+      "type": "Project",
+      "memberIds": [
+        "EMP001",
+        "EMP003",
+        "EMP006"
+      ]
+    },
+    {
+      "id": "PRJ-PORTAL",
+      "name": "Employee Portal",
+      "type": "Project",
+      "memberIds": [
+        "EMP002",
+        "EMP004",
+        "EMP005"
+      ]
+    },
+    {
+      "id": "TEAM-BASIS",
+      "name": "Basis Team",
+      "type": "Team",
+      "memberIds": [
+        "EMP001",
+        "EMP004",
+        "EMP005",
+        "EMP006"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "EV001",
+      "title": "Company New Year Party",
+      "date": "2026-12-18",
+      "start": "",
+      "endDate": "",
+      "end": "",
+      "venue": "Queen Sirikit National Convention Center, Khlong Toei, Bangkok",
+      "status": "Published",
+      "description": "Celebrate the end of the year together with dinner, games and team activities.",
+      "arrival": "Please arrive at 17:30 for registration.",
+      "dress": "Smart casual",
+      "agenda": [
+        {
+          "date": "2026-12-18",
+          "time": "18:00",
+          "activity": "Welcome and dinner"
+        },
+        {
+          "date": "2026-12-18",
+          "time": "19:00",
+          "activity": "Team activities"
+        },
+        {
+          "date": "2026-12-18",
+          "time": "21:00",
+          "activity": "Closing"
+        }
+      ],
+      "attachments": [],
+      "questions": [
+        {
+          "id": "Q1",
+          "title": "Which dinner option would you prefer?",
+          "type": "single",
+          "required": true,
+          "options": [
+            "Standard meal",
+            "Vegetarian",
+            "Halal"
+          ],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q2",
+          "title": "Which activities would you like to join?",
+          "type": "multiple",
+          "required": false,
+          "options": [
+            "Team quiz",
+            "Karaoke",
+            "Photo booth"
+          ],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q3",
+          "title": "Anything you would like the organizers to know?",
+          "type": "text",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q-RATING",
+          "title": "How interested are you in the event activities?",
+          "type": "rating",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q-DATE",
+          "title": "When will you be available?",
+          "type": "date",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q-NUMBER",
+          "title": "How many guests might you bring?",
+          "type": "number",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q-TEL",
+          "title": "Contact telephone number",
+          "type": "tel",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q-YESNO",
+          "title": "Do you need transportation assistance?",
+          "type": "yesno",
+          "required": false,
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "start": "",
+          "end": ""
+        }
+      ],
+      "participants": [
+        {
+          "employeeId": "EMP001",
+          "rsvp": "Pending",
+          "reason": "",
+          "answers": {}
+        },
+        {
+          "employeeId": "EMP002",
+          "rsvp": "Accepted",
+          "reason": "",
+          "answers": {
+            "Q1": "Standard meal",
+            "Q2": [
+              "Team quiz"
+            ]
+          }
+        },
+        {
+          "employeeId": "EMP003",
+          "rsvp": "Accepted",
+          "reason": "",
+          "answers": {
+            "Q1": "Vegetarian",
+            "Q2": [
+              "Photo booth"
+            ]
+          }
+        }
+      ],
+      "rounds": [
+        {
+          "id": "R1",
+          "name": "Morning workshop",
+          "date": "2026-12-18",
+          "start": "08:30",
+          "end": "09:00",
+          "open": false,
+          "checkIns": {}
+        },
+        {
+          "id": "R2",
+          "name": "Afternoon workshop",
+          "date": "2026-12-18",
+          "start": "13:00",
+          "end": "13:30",
+          "open": false,
+          "checkIns": {}
+        }
+      ],
+      "media": []
+    },
+    {
+      "id": "EV002",
+      "title": "Annual Company Trip",
+      "date": "2027-01-15",
+      "start": "09:00",
+      "endDate": "2027-01-17",
+      "end": "15:30",
+      "venue": "Pattaya Exhibition and Convention Hall (PEACH), Pattaya",
+      "status": "Published",
+      "description": "Three days of team building and company activities.",
+      "arrival": "",
+      "dress": "",
+      "agenda": [
+        {
+          "date": "2027-01-15",
+          "time": "09:00",
+          "activity": "Meet and depart"
+        },
+        {
+          "date": "2027-01-16",
+          "time": "10:00",
+          "activity": "Team building"
+        },
+        {
+          "date": "2027-01-17",
+          "time": "15:30",
+          "activity": "Return to Bangkok"
+        }
+      ],
+      "attachments": [],
+      "questions": [],
+      "participants": [
+        {
+          "employeeId": "EMP001",
+          "rsvp": "Pending",
+          "reason": "",
+          "answers": {}
+        },
+        {
+          "employeeId": "EMP002",
+          "rsvp": "Pending",
+          "reason": "",
+          "answers": {}
+        },
+        {
+          "employeeId": "EMP004",
+          "rsvp": "Pending",
+          "reason": "",
+          "answers": {}
+        }
+      ],
+      "rounds": [],
+      "media": []
+    },
+    {
+      "id": "EV003",
+      "title": "Company Sports Day",
+      "date": "2026-11-20",
+      "start": "",
+      "endDate": "",
+      "end": "",
+      "venue": "Thai-Japanese Bangkok Youth Center, Din Daeng, Bangkok",
+      "status": "Completed",
+      "description": "A day of sports, team spirit and memorable moments.",
+      "arrival": "",
+      "dress": "",
+      "agenda": [
+        {
+          "date": "2026-11-20",
+          "time": "08:00",
+          "activity": "Opening ceremony"
+        },
+        {
+          "date": "2026-11-20",
+          "time": "10:00",
+          "activity": "Team games"
+        },
+        {
+          "date": "2026-11-20",
+          "time": "15:00",
+          "activity": "Awards and group photo"
+        }
+      ],
+      "attachments": [],
+      "questions": [],
+      "participants": [
+        {
+          "employeeId": "EMP001",
+          "rsvp": "Accepted",
+          "reason": "",
+          "answers": {}
+        },
+        {
+          "employeeId": "EMP002",
+          "rsvp": "Accepted",
+          "reason": "",
+          "answers": {}
+        },
+        {
+          "employeeId": "EMP003",
+          "rsvp": "Accepted",
+          "reason": "",
+          "answers": {}
+        }
+      ],
+      "rounds": [
+        {
+          "id": "R3",
+          "name": "Morning session",
+          "date": "2026-11-20",
+          "start": "08:00",
+          "end": "09:00",
+          "open": false,
+          "checkIns": {
+            "EMP001": "2026-11-20T08:10:00",
+            "EMP002": "2026-11-20T08:20:00",
+            "EMP003": "2026-11-20T08:25:00"
+          }
+        }
+      ],
+      "media": [
+        {
+          "id": "M1",
+          "type": "image",
+          "title": "Opening ceremony",
+          "placeholder": 0,
+          "owner": "EMP002",
+          "tags": [],
+          "visibility": "published"
+        },
+        {
+          "id": "M2",
+          "type": "image",
+          "title": "Team parade",
+          "placeholder": 1,
+          "owner": "EMP002",
+          "tags": [],
+          "visibility": "published"
+        },
+        {
+          "id": "M3",
+          "type": "image",
+          "title": "Relay race",
+          "placeholder": 2,
+          "owner": "EMP002",
+          "tags": [],
+          "visibility": "published"
+        },
+        {
+          "id": "M4",
+          "type": "image",
+          "title": "Tug of war",
+          "placeholder": 3,
+          "owner": "EMP002",
+          "tags": [],
+          "visibility": "published"
+        },
+        {
+          "id": "M5",
+          "type": "image",
+          "title": "Team photo",
+          "placeholder": 4,
+          "owner": "EMP002",
+          "tags": [
+            "EMP002"
+          ],
+          "visibility": "published"
+        },
+        {
+          "id": "M6",
+          "type": "youtube",
+          "title": "Sports Day highlights",
+          "videoId": "",
+          "owner": "EMP002",
+          "tags": [],
+          "visibility": "published",
+          "placeholder": 5
+        }
+      ]
+    },
+    {
+      "id": "EV004",
+      "title": "Customer Service Workshop",
+      "date": "2027-02-18",
+      "start": "09:00",
+      "endDate": "",
+      "end": "16:30",
+      "venue": "Bangkok Office, Training Room 3",
+      "status": "Draft",
+      "description": "Practice handling customer requests and difficult conversations in small groups.",
+      "arrival": "Arrive by 08:45. Check in at the reception desk and ask for Training Room 3.",
+      "dress": "Smart casual. Wear comfortable shoes for group activities.",
+      "agenda": [
+        {
+          "date": "2027-02-18",
+          "time": "09:00",
+          "activity": "Welcome and workshop overview"
+        },
+        {
+          "date": "2027-02-18",
+          "time": "10:00",
+          "activity": "Practice handling customer requests in small groups"
+        },
+        {
+          "date": "2027-02-18",
+          "time": "13:30",
+          "activity": "Role-play difficult conversations"
+        },
+        {
+          "date": "2027-02-18",
+          "time": "16:00",
+          "activity": "Share takeaways and wrap up"
+        }
+      ],
+      "attachments": [],
+      "questions": [
+        {
+          "id": "Q4",
+          "title": "Which customer service topic would you like to practice?",
+          "type": "text",
+          "required": false,
+          "options": [],
+          "start": "",
+          "end": ""
+        },
+        {
+          "id": "Q5",
+          "title": "Which session time works best for you?",
+          "type": "single",
+          "required": true,
+          "options": [
+            "Morning",
+            "Afternoon"
+          ],
+          "start": "",
+          "end": ""
+        }
+      ],
+      "participants": [],
+      "rounds": [],
+      "media": []
+    }
+  ]
+}
