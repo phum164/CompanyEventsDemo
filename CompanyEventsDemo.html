@@ -37,7 +37,21 @@ fieldset.answer-field{display:block}
 .answer-error{color:var(--red);font-size:13px;margin-top:7px}
 .invalid-answer{border-color:#c33;background:#fff7f7}
 
-/* Invitation picker: shared selection across project/team and employee views. */
+/* Event and photo filters */
+.filter-bar{margin-bottom:16px}
+.filter-bar .segmented{margin:0}
+.filter-bar select,.filter-bar .btn{height:30px}
+#event-year{min-width:108px}
+.active-filter{background:#e7f1fa;color:var(--blue-dark)}
+.filter-names{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){
+ .filter-bar .segmented{width:100%}
+ .filter-bar .segmented button{flex:1;min-width:0}
+ .filter-bar select,.filter-bar .btn{flex:1 1 auto;min-width:0;height:34px}
+ .filter-names{flex:1 0 65%}
+}
+
+/* Shared employee picker for invitations, photo tags and filters. */
 .invite-picker .segmented{margin-bottom:12px}
 .invite-picker .segmented button{min-width:128px;padding:8px 14px}
 .invite-search{margin-bottom:10px}
@@ -73,6 +87,39 @@ fieldset.answer-field{display:block}
 @media(max-width:600px){.invite-team-title small{display:none}.invite-member{padding-left:28px}.invite-team-count{white-space:normal}.invite-summary{width:100%;justify-content:space-between}.invite-summary~.btn{margin-left:auto}#dialog-actions:has(.invite-summary){flex-wrap:wrap}.invite-already-label{font-size:11px;white-space:normal}}
 
 label.invite-person:not(.invite-already){cursor:pointer}
+@media(max-width:400px){
+ .demo-label{display:none}
+ .role-label{gap:0}
+ .role-label select{padding-inline:3px}
+ .invite-picker .segmented{width:100%}
+ .invite-picker .segmented button{min-width:0;flex:auto;padding:8px 4px}
+ .invite-team-head,.invite-person{gap:6px;padding:9px 6px}
+ .invite-member{padding-left:16px}
+ .invite-team-title,.invite-person-text{overflow-wrap:anywhere}
+ .invite-team-count{max-width:32%}
+}
+@media(max-width:370px){
+ .shell:has(#employee-wrap:not([hidden])) .brand{display:none}
+}
+
+/* Gallery uploader and owner controls */
+.media-card{display:flex;flex-direction:column}
+.media-card .media-preview{flex-shrink:0}
+.media-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}
+.media-title{overflow-wrap:anywhere;line-height:1.35}
+.media-info .media-type{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.media-uploader{display:flex;flex-direction:column;gap:2px;line-height:1.3;min-width:0;border-top:1px solid var(--line);padding-top:6px;margin-top:3px;width:100%;overflow-wrap:anywhere}
+.media-uploader-label{font-size:11px;color:var(--muted)}
+.media-uploader-name{font-size:13px;color:var(--text);font-weight:600}
+.media-pending{font-size:12px;color:var(--orange)}
+.media-caption{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:2px 0;color:var(--muted)}
+.media-card .media-caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media-card-actions{margin-top:auto;padding-top:5px;width:100%;display:flex;justify-content:flex-end}
+.media-viewer-info{padding:12px 0 8px}
+.media-viewer-uploader{margin-top:6px;font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.media-viewer-caption{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+.media-viewer-actions{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.media-mode{margin-bottom:12px}
 
 </style>
 </head>
@@ -588,7 +635,8 @@ label.invite-person:not(.invite-already){cursor:pointer}
 const $ = (s, root=document) => root.querySelector(s);
 const app = $('#app'), dialog = $('#dialog'), form = $('#modal-form');
 const KEY = 'company-events-demo-v1';
-let seed, db, route='events', role='admin', employeeId='EMP001', eventId=null, tab='Information', filter='All', search='', roundId=null, employeeSearch='', photoFilter='all', viewerIndex=0, modalSubmit=null, toastTimer;
+let seed, db, route='events', role='admin', employeeId='EMP001', eventId=null, tab='Information', filter='All', search='', roundId=null, employeeSearch='', photoFilter='all', photoMode='tagged', viewerIndex=0, modalSubmit=null, toastTimer;
+let eventYear='', peopleFilter=new Set(), galleryFilter=new Set();
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = p => p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
 const emp = id => db.employees.find(x=>x.id===id);
@@ -620,8 +668,11 @@ const fSelect=(label,name,options,value,required=false)=>field(label,name,'<sele
 function notify(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3400)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{notify('Changes kept for this session. Browser storage is full or unavailable.');return false}}
 function commit(msg){render();if(save()&&msg)notify(msg)}
-function go(r){route=r;eventId=null;filter='All';search='';employeeSearch='';roundId=null;render()}
-function openEvent(id,from=route){eventId=id;route='detail';detailFrom=from==='manage'?'manage':from==='invitations'?'invitations':'events';tab='Information';roundId=null;employeeSearch='';render()}
+function go(r,keepFilters=false){
+ if(!keepFilters){filter='All';search='';eventYear='';peopleFilter.clear();photoFilter='all'}
+ route=r;eventId=null;employeeSearch='';roundId=null;render()
+}
+function openEvent(id,from=route){eventId=id;route='detail';detailFrom=from==='manage'?'manage':from==='invitations'?'invitations':'events';tab='Information';roundId=null;employeeSearch='';galleryFilter=new Set(peopleFilter);render()}
 function header(title,actions='',back=false){return '<div class="page-header"><div>'+(back?link('‹','back','aria-label="Back"'):'')+'</div><h1>'+esc(title)+'</h1><div class="header-actions">'+actions+'</div></div>'}
 function renderNav(){
  const items=[['events','▣','Events'],['invitations','✉','My Invitations'],['photos','▧','My Photos'],...(isAdmin()?[['manage','⚙','Manage Events']]:[])];
@@ -630,15 +681,38 @@ function renderNav(){
 }
 function render(){renderNav();if(route==='detail'&&event()){renderDetail(event());return}if(route==='photos'){renderPhotos();return}renderEvents()}
 function eventStatus(e){if(route==='manage')return e.status;if(isCompleted(e))return 'Past event';const p=invitation(e);return !p?'Available':p.rsvp==='Accepted'?'Attending':p.rsvp}
+const startYear=e=>e.date.slice(0,4);
+const matchesYear=e=>!eventYear||startYear(e)===eventYear;
+const matchesPeople=(m,ids)=>!ids.size||(m.type==='image'&&m.tags?.some(id=>ids.has(id)));
+function yearSelect(events){
+ const years=[...new Set(events.map(startYear))].sort().reverse();
+ if(!years.includes(eventYear))eventYear='';
+ return '<select id="event-year" aria-label="Filter by event year">'+opt('','All years',eventYear)+years.map(y=>opt(y,y,eventYear)).join('')+'</select>';
+}
+function peopleControls(ids){
+ const names=[...ids].map(id=>emp(id)?.name||id);
+ return btn('Tagged people'+(ids.size?' ('+ids.size+')':''),'filter-people',ids.size?'active-filter':'','aria-haspopup="dialog"')+
+  (ids.size?'<span class="filter-names" title="'+esc(names.join(', '))+'">'+esc(names.slice(0,2).join(', '))+(ids.size>2?' +'+(ids.size-2):'')+'</span>'+link('Clear','clear-people','aria-label="Clear tagged people"'):'');
+}
+function availableEvents(){
+ return db.events.filter(e=>route==='manage'||(e.status!=='Draft'&&e.status!=='Cancelled'&&(route!=='invitations'||invitation(e))));
+}
 function listItems(){
- let list=db.events.filter(e=>route==='manage'?true:e.status!=='Draft'&&e.status!=='Cancelled');
- if(route==='invitations')list=list.filter(e=>invitation(e));
+ let list=availableEvents().filter(matchesYear);
+ if(peopleFilter.size)list=list.filter(e=>e.media.some(m=>canViewMedia(m)&&matchesPeople(m,peopleFilter)));
  if(filter==='Upcoming')list=list.filter(e=>!isCompleted(e)&&e.status!=='Cancelled');
  if(filter==='Past')list=list.filter(isCompleted);
  const s=search.toLowerCase();return list.filter(e=>(e.title+' '+e.venue).toLowerCase().includes(s));
 }
 function eventCards(){return listItems().map(e=>'<button class="event-card" data-action="open" data-id="'+esc(e.id)+'"><span class="venue">'+esc(e.venue)+'</span><div class="title">'+esc(e.title)+'</div><div class="bottom"><span class="date">'+esc(fmtDate(e))+'</span>'+status(eventStatus(e))+'</div><span class="chevron">›</span></button>').join('')||empty('No events found')}
-function renderEvents(){const title=route==='manage'?'Manage Events':route==='invitations'?'My Invitations':'Events';app.innerHTML=header(title,route==='manage'?btn('Create Event','create','primary'):'')+'<div class="content"><div class="search"><input id="event-search" aria-label="Search events" placeholder="Search events" value="'+esc(search)+'"></div><div class="segmented">'+['All','Upcoming','Past'].map(f=>'<button data-action="filter" data-value="'+f+'" class="'+(filter===f?'active':'')+'">'+f+'</button>').join('')+'</div><div class="event-list" id="event-list">'+eventCards()+'</div></div>'}
+function renderEvents(){
+ const title=route==='manage'?'Manage Events':route==='invitations'?'My Invitations':'Events';
+ const periods=['All','Upcoming','Past'].map(f=>'<button data-action="filter" data-value="'+f+'" class="'+(filter===f?'active':'')+'" aria-pressed="'+(filter===f)+'">'+f+'</button>').join('');
+ app.innerHTML=header(title,route==='manage'?btn('Create Event','create','primary'):'')+
+  '<div class="content"><div class="search"><input id="event-search" aria-label="Search events" placeholder="Search events" value="'+esc(search)+'"></div>'+
+  '<div class="row filter-bar"><div class="segmented">'+periods+'</div>'+yearSelect(availableEvents())+peopleControls(peopleFilter)+'</div>'+
+  '<div class="event-list" id="event-list">'+eventCards()+'</div></div>';
+}
 function renderDetail(e){
  const p=invitation(e),admin=adminDetail();
  if(!admin&&e.status==='Published'&&p?.rsvp!=='Accepted'){renderInvitation(e,p);return}
@@ -675,19 +749,51 @@ function statistics(e){
  const counts={Invited:e.participants.length,Accepted:accepted(e).length,Pending:e.participants.filter(p=>p.rsvp==='Pending').length,Declined:e.participants.filter(p=>p.rsvp==='Declined').length,'Actual attendance':attended(e).size,'Accepted not arrived':accepted(e).filter(p=>!hasAttended(e,p.employeeId)).length};
  return '<div class="stats">'+Object.entries(counts).map(([k,v])=>esc(k)+': <b>'+v+'</b><br>').join('')+'</div>'+btn('View survey responses','results')+(e.rounds.length?'<div class="section-gap"><h2>Attendance by round</h2>'+table(['Round','Date','Checked in','Status'],e.rounds.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.date)+'</td><td>'+Object.keys(r.checkIns).length+' / '+counts.Accepted+'</td><td>'+status(r.open?'Open':'Closed')+'</td></tr>').join(''))+'</div>':'');
 }
-function visibleMedia(e){return e.media.filter(m=>adminDetail()||m.visibility==='published'||m.owner===employeeId)}
+const actorId=()=>isAdmin()?'ADMIN':employeeId;
+const isMediaOwner=m=>!!m?.owner&&m.owner===actorId();
+const canManageMedia=m=>!!m&&(isAdmin()||isMediaOwner(m));
+const canViewMedia=m=>!!m&&(isAdmin()||isMediaOwner(m)||m.visibility==='published');
+const canTagMedia=(e,m)=>canViewMedia(m)&&m.type==='image'&&(canManageMedia(m)||invitation(e)?.rsvp==='Accepted');
+const uploaderName=m=>m.owner==='ADMIN'?'Admin':emp(m.owner)?.name||m.owner||'Unknown uploader';
+const mediaType=m=>({image:'Photo',video:'Video',youtube:'YouTube',file:'File'})[m.type]||'Media';
+function visibleMedia(e){return e.media.filter(m=>canViewMedia(m)&&matchesPeople(m,galleryFilter))}
 function canUpload(e){return e.status!=='Cancelled'&&(adminDetail()||(e.status!=='Draft'&&invitation(e)?.rsvp==='Accepted'))}
+function personalMedia(e){
+ return e.media.filter(m=>matchesPeople(m,peopleFilter)&&(photoMode==='uploads'?isMediaOwner(m):m.type==='image'&&m.visibility==='published'&&(m.tags||[]).includes(employeeId)&&e.status!=='Draft'));
+}
 function preview(m,action='',attrs=''){
  const cls='media-preview '+(m.type==='youtube'||m.type==='video'?'youtube-preview':'photo-'+(m.placeholder??0));
  let inner=m.type==='image'&&m.data?'<img alt="'+esc(m.title)+'" src="'+esc(m.data)+'">':m.type==='youtube'||m.type==='video'?'<span class="play-icon">▶</span>':m.type==='file'?'<span class="placeholder">▤</span>':'<span class="placeholder" aria-hidden="true">▧</span>';
  return action?'<button type="button" class="'+cls+'" data-action="'+action+'" '+attrs+' aria-label="View '+esc(m.title)+'">'+inner+'</button>':'<div class="'+cls+'">'+inner+'</div>';
 }
-function mediaCard(e,m){return '<article class="media-card">'+preview(m,'view-media','data-id="'+m.id+'" data-event="'+e.id+'"')+'<div class="media-info"><button class="media-title" data-action="view-media" data-id="'+m.id+'" data-event="'+e.id+'">'+esc(m.title)+'</button><div class="muted">'+(m.type==='youtube'?'YouTube':m.type==='image'?'Photo':m.type==='video'?'Video':'File')+(m.visibility==='pending'?' · Pending approval':'')+'</div></div></article>'}
+function mediaCard(e,m){
+ const attrs='data-id="'+esc(m.id)+'" data-event="'+esc(e.id)+'"';
+ const owner=isMediaOwner(m),manage=canManageMedia(m);
+ return '<article class="media-card">'+preview(m,'view-media',attrs)+'<div class="media-info"><button class="media-title" data-action="view-media" '+attrs+'>'+esc(m.title)+'</button>'+
+ '<div class="media-type muted">'+esc(mediaType(m))+(m.visibility==='pending'?' <span class="media-pending">Pending approval</span>':'')+'</div>'+
+ '<div class="media-uploader"><span class="media-uploader-label">Uploaded by</span><span class="media-uploader-name">'+esc(uploaderName(m))+(owner?' <span class="subtle">(You)</span>':'')+'</span></div>'+
+ (route==='photos'?'<div class="subtle media-event">'+esc(e.title)+'</div>':'')+
+ (m.caption?'<p class="media-caption">'+esc(m.caption)+'</p>':'')+
+ (manage?'<div class="media-card-actions">'+btn('Manage','view-media','mini',attrs+' aria-label="Manage '+esc(m.title)+'"')+'</div>':'')+'</div></article>';
+}
 function gallery(e){
  let list=visibleMedia(e);
- return '<div class="upload-controls"><input class="file-display" readonly aria-label="Selected files" value=""'+disabled(!canUpload(e))+'>'+btn('Choose files','upload','',''+disabled(!canUpload(e)))+btn('+ Add YouTube URL','youtube','',disabled(!canUpload(e)))+'</div><div class="section-gap"><h2>Event gallery ('+list.length+')</h2>'+(list.length?'<div class="gallery-grid">'+list.map(m=>mediaCard(e,m)).join('')+'</div>':empty('No media yet'))+'</div>';
+ return '<div class="upload-controls"><input class="file-display" readonly aria-label="Selected files" value=""'+disabled(!canUpload(e))+'>'+btn('Choose files','upload','',''+disabled(!canUpload(e)))+btn('+ Add YouTube URL','youtube','',disabled(!canUpload(e)))+'</div>'+
+  '<div class="section-gap"><div class="toolbar"><h2>Event gallery ('+list.length+')</h2><div class="row">'+peopleControls(galleryFilter)+'</div></div>'+
+  (list.length?'<div class="gallery-grid">'+list.map(m=>mediaCard(e,m)).join('')+'</div>':empty(galleryFilter.size?'No matching photos':'No media yet'))+'</div>';
 }
-function renderPhotos(){const photos=db.events.flatMap(e=>e.media.filter(m=>m.type==='image'&&m.visibility==='published'&&m.tags.includes(employeeId)).map(m=>({e,m}))).filter(({e})=>photoFilter==='all'||e.id===photoFilter);app.innerHTML=header('My Photos')+'<div class="content"><select id="photo-filter" aria-label="Filter by event">'+opt('all','All events',photoFilter)+db.events.filter(e=>e.status!=='Draft').map(e=>opt(e.id,e.title,photoFilter)).join('')+'</select><div class="section-gap">'+(photos.length?'<div class="gallery-grid">'+photos.map(({e,m})=>mediaCard(e,m)).join('')+'</div>':'<p class="muted">No tagged photos</p>')+'</div></div>'}
+function renderPhotos(){
+ const uploads=photoMode==='uploads';
+ const events=db.events.filter(e=>e.status!=='Draft'||(uploads&&e.media.some(isMediaOwner)));
+ const year=yearSelect(events);
+ const filters=events.filter(matchesYear);
+ if(photoFilter!=='all'&&!filters.some(e=>e.id===photoFilter))photoFilter='all';
+ const items=filters.filter(e=>photoFilter==='all'||e.id===photoFilter).flatMap(e=>personalMedia(e).map(m=>({e,m})));
+ app.innerHTML=header('My Photos')+'<div class="content"><div class="segmented media-mode" role="group" aria-label="My media">'+
+ [['tagged','Tagged photos'],['uploads','My uploads']].map(([v,label])=>'<button type="button" data-action="photo-mode" data-value="'+v+'" class="'+(photoMode===v?'active':'')+'" aria-pressed="'+(photoMode===v)+'">'+label+'</button>').join('')+'</div>'+
+ '<div class="row filter-bar">'+year+'<select id="photo-filter" aria-label="Filter by event">'+opt('all','All events',photoFilter)+filters.map(e=>opt(e.id,e.title,photoFilter)).join('')+'</select>'+peopleControls(peopleFilter)+'</div><div class="section-gap">'+
+ (items.length?'<div class="gallery-grid">'+items.map(({e,m})=>mediaCard(e,m)).join('')+'</div>':empty(peopleFilter.size?'No matching photos':uploads?'No media uploaded by you':'No tagged photos'))+'</div></div>';
+}
 
 // Dialogs share one native dialog, with browser validation and explicit Save/Cancel.
 function showModal(title,body,submit=null,submitLabel='Save',wide=false){
@@ -719,23 +825,41 @@ function questionDialog(e,q=null){
  $('#f-type').addEventListener('change',ev=>$('#options-group').hidden=!['single','multiple'].includes(ev.target.value));
 }
 function inviteDialog(e){
- const invited=new Set(e.participants.map(p=>p.employeeId));
- const selected=new Set();
- const teams=Array.isArray(db.teams)?db.teams:[];
- const personById=new Map(db.employees.map(person=>[person.id,person]));
+ employeePicker({
+  title:'Invite employees',actionLabel:e.status==='Published'?'Send invitations':'Add employees',requireSelection:true,
+  invited:new Set(e.participants.map(p=>p.employeeId)),existingLabel:e.status==='Draft'?'Already added':'Already invited',
+  onApply(ids){
+   ids.forEach(employeeId=>e.participants.push({employeeId,rsvp:'Pending',reason:'',answers:{}}));
+   commit(e.status==='Published'?'Invitations sent to '+ids.length+' employee(s) (demo)':ids.length+' employee(s) added to draft');
+  }
+ });
+}
+function setPeopleFilter(ids){
+ if(route==='detail')galleryFilter=new Set(ids);
+ else peopleFilter=new Set(ids);
+ render();
+}
+function filterPeople(){
+ employeePicker({
+  title:'Filter by tagged people',actionLabel:'Apply',initial:route==='detail'?galleryFilter:peopleFilter,
+  hint:route==='photos'||route==='detail'?'Show photos tagged with any selected employee.':'Show events with a photo tagged with any selected employee.',
+  onApply:setPeopleFilter
+ });
+}
+function employeePicker({title,actionLabel,employees=db.employees,initial=[],invited=new Set(),existingLabel='',requireSelection=false,hint:selectionHint,onApply}){
+ const personById=new Map(employees.map(person=>[person.id,person]));
+ const selected=new Set([...initial].filter(id=>personById.has(id)));
  const members=team=>[...new Set(team.memberIds||[])].map(id=>personById.get(id)).filter(Boolean);
+ const teams=db.teams.filter(team=>members(team).length);
  const eligible=team=>members(team).filter(person=>!invited.has(person.id));
  const expanded=new Set(teams.length?[teams[0].id]:[]);
  const searchCollapsed=new Set();
- let mode='teams',query='',review=false;
- const actionLabel=e.status==='Published'?'Send invitations':'Add employees';
- const existingLabel=e.status==='Draft'?'Already added':'Already invited';
- const body='<div class="invite-picker"><div class="segmented invite-modes" role="group" aria-label="Invite by"><button type="button" data-invite-mode="teams" class="active" aria-pressed="true">Project / Team</button><button type="button" data-invite-mode="employees" aria-pressed="false">Employee</button></div><div class="search invite-search"><input id="invite-search" type="search" placeholder="Search project, team or employee" aria-label="Search project, team or employee"></div><div id="invite-list" class="invite-list" role="region" aria-label="Selectable employees"></div><p class="muted invite-hint" id="invite-hint"></p></div>';
- showModal('Invite employees',body,()=>{
-  const ids=[...selected].filter(id=>personById.has(id)&&!e.participants.some(p=>p.employeeId===id));
-  if(!ids.length){modalError('Select at least one employee.');return false}
-  ids.forEach(employeeId=>e.participants.push({employeeId,rsvp:'Pending',reason:'',answers:{}}));
-  commit(e.status==='Published'?'Invitations sent to '+ids.length+' employee(s) (demo)':ids.length+' employee(s) added to draft');
+ let mode=teams.length?'teams':'employees',query='',review=false;
+ const body='<div class="invite-picker"><div class="segmented invite-modes" role="group" aria-label="Select by"><button type="button" data-invite-mode="teams" class="active" aria-pressed="true">Project / Team</button><button type="button" data-invite-mode="employees" aria-pressed="false">Employee</button></div><div class="search invite-search"><input id="invite-search" type="search" placeholder="Search project, team or employee" aria-label="Search project, team or employee"></div><div id="invite-list" class="invite-list" role="region" aria-label="Selectable employees"></div><p class="muted invite-hint" id="invite-hint"></p></div>';
+ showModal(title,body,()=>{
+  const ids=[...selected].filter(id=>personById.has(id)&&!invited.has(id));
+  if(requireSelection&&!ids.length){modalError('Select at least one employee.');return false}
+  return onApply(ids);
  },actionLabel,true);
  const root=$('.invite-picker',form),searchBox=$('#invite-search',root),list=$('#invite-list',root),hint=$('#invite-hint',root);
  const actions=$('#dialog-actions'),submit=actions.querySelector('button[type=submit]');
@@ -772,23 +896,23 @@ function inviteDialog(e){
   searchBox.closest('.invite-search').hidden=review;
   if(review){
    list.innerHTML='<div class="invite-review-title">Selected employees</div>'+([...selected].map(id=>personById.get(id)).filter(Boolean).map(x=>personRow(x,false,true)).join('')||empty('No employees selected'));
-   hint.textContent='Remove any employee before sending or adding.';
+   hint.textContent=selectionHint||'Remove any employee before sending or adding.';
   }else if(mode==='teams'){
    const filtered=teams.filter(team=>!query||groupMatch(team)||members(team).some(employeeMatch));
    list.innerHTML=filtered.map(teamRow).join('')||empty('No matching projects or teams');
    list.querySelectorAll('[data-partial="true"]').forEach(x=>x.indeterminate=true);
-   hint.textContent='Select a team to select all its available members, or expand it to choose individual members.';
+   hint.textContent=selectionHint||'Select a team to select all its available members, or expand it to choose individual members.';
   }else{
-   const people=db.employees.filter(employeeMatch);
+   const people=employees.filter(employeeMatch);
    list.innerHTML=people.map(x=>personRow(x)).join('')||empty('No matching employees');
-   hint.textContent='Selection is shared with Project / Team. Existing participants cannot be selected again.';
+   hint.textContent=selectionHint||'Selection is shared with Project / Team. Existing participants cannot be selected again.';
   }
   count.textContent=selected.size+' selected';
   reviewBtn.textContent=review?'Back to selection':'View selected';
   reviewBtn.setAttribute('aria-pressed',String(review));
   reviewBtn.disabled=!selected.size&&!review;
   submit.textContent=actionLabel+' ('+selected.size+')';
-  submit.disabled=!selected.size;
+  submit.disabled=requireSelection&&!selected.size;
   if(focusKey){const [attr,id]=focusKey;[...list.querySelectorAll('['+attr+']')].find(x=>x.getAttribute(attr)===id)?.focus({preventScroll:true})}
  }
  root.addEventListener('click',ev=>{
@@ -799,7 +923,7 @@ function inviteDialog(e){
  });
  list.addEventListener('change',ev=>{
   const el=ev.target;
-  if(el.dataset.invitePerson&&!invited.has(el.dataset.invitePerson)){const id=el.dataset.invitePerson;el.checked?selected.add(id):selected.delete(id);draw(['data-invite-person',id])}
+  if(personById.has(el.dataset.invitePerson)&&!invited.has(el.dataset.invitePerson)){const id=el.dataset.invitePerson;el.checked?selected.add(id):selected.delete(id);draw(['data-invite-person',id])}
   else if(el.dataset.inviteTeam){const id=el.dataset.inviteTeam,team=teams.find(t=>t.id===id);if(team){eligible(team).forEach(x=>el.checked?selected.add(x.id):selected.delete(x.id));draw(['data-invite-team',id])}}
  });
  searchBox.addEventListener('input',()=>{query=norm(searchBox.value.trim());searchCollapsed.clear();list.scrollTop=0;draw()});
@@ -914,22 +1038,93 @@ function results(e){
 // Files are mocked locally as data URLs. No actual upload or API call is performed.
 const readFile=file=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Unable to read '+file.name));r.readAsDataURL(file)});
 function fileDialog(e,attachments=false){
- showModal(attachments?'Add attachments':'Upload media',field('Choose files','files','<input id="f-files" name="files" type="file" multiple required '+(attachments?'':'accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip"')+'>',true)+(attachments?'':fSelect('Publish','visibility',[['published','Publish now'],['pending','Submit for approval']],isAdmin()?'published':'pending'))+'<p class="muted">Local demo files only. Maximum 2 MB per file.</p>',async fd=>{let files=fd.getAll('files').filter(f=>f.size&&f.name);if(!files.length){modalError('Choose at least one file.');return false}if(files.some(f=>f.size>2*1024*1024)){modalError('Use files up to 2 MB for this local demo.');return false}const items=await Promise.all(files.map(async f=>({id:uid('M'),title:f.name,name:f.name,data:await readFile(f),mime:f.type,type:f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':'file',owner:isAdmin()?'ADMIN':employeeId,tags:[],visibility:value(fd,'visibility')||'published'})));if(attachments)e.attachments.push(...items);else e.media.push(...items);commit(items.length+' file(s) added')},'Upload')
+ showModal(attachments?'Add attachments':'Upload media',field('Choose files','files','<input id="f-files" name="files" type="file" multiple required '+(attachments?'':'accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip"')+'>',true)+(attachments?'':fSelect('Publish','visibility',[['published','Publish now'],['pending','Submit for approval']],isAdmin()?'published':'pending'))+'<p class="muted">Local demo files only. Maximum 2 MB per file.</p>',async fd=>{let files=fd.getAll('files').filter(f=>f.size&&f.name);if(!files.length){modalError('Choose at least one file.');return false}if(files.some(f=>f.size>2*1024*1024)){modalError('Use files up to 2 MB for this local demo.');return false}const items=await Promise.all(files.map(async f=>({id:uid('M'),title:f.name,name:f.name,data:await readFile(f),mime:f.type,type:f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':'file',owner:actorId(),caption:'',tags:[],visibility:value(fd,'visibility')||'published'})));if(attachments)e.attachments.push(...items);else e.media.push(...items);commit(items.length+' file(s) added')},'Upload')
 }
 function parseYouTube(raw){try{const u=new URL(raw);if(!['https:','http:'].includes(u.protocol))return null;const h=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');let id=h==='youtu.be'?u.pathname.split('/')[1]:h==='youtube.com'||h==='youtube-nocookie.com'?u.pathname==='/watch'?u.searchParams.get('v'):['embed','shorts','live'].includes(u.pathname.split('/')[1])?u.pathname.split('/')[2]:null:null;return /^[\w-]{11}$/.test(id||'')?id:null}catch{return null}}
 function youtubeDialog(e){
- showModal('Add YouTube URL',fInput('YouTube URL','url','','url',true,'placeholder="https://youtu.be/..."')+fInput('Video title','title','','text',true)+'<div id="yt-preview" class="notice">Paste a YouTube link to preview.</div>'+fSelect('Publish','visibility',[['published','Publish now'],['pending','Submit for approval']],isAdmin()?'published':'pending'),fd=>{let id=parseYouTube(value(fd,'url'));if(!id){modalError('Enter a valid YouTube video URL.');return false}if(!value(fd,'title')){modalError('Enter a video title.');return false}e.media.push({id:uid('M'),type:'youtube',title:value(fd,'title'),videoId:id,owner:isAdmin()?'ADMIN':employeeId,tags:[],visibility:value(fd,'visibility')});commit('YouTube link added')},'Add to gallery');
+ showModal('Add YouTube URL',fInput('YouTube URL','url','','url',true,'placeholder="https://youtu.be/..."')+fInput('Video title','title','','text',true)+'<div id="yt-preview" class="notice">Paste a YouTube link to preview.</div>'+fSelect('Publish','visibility',[['published','Publish now'],['pending','Submit for approval']],isAdmin()?'published':'pending'),fd=>{let id=parseYouTube(value(fd,'url'));if(!id){modalError('Enter a valid YouTube video URL.');return false}if(!value(fd,'title')){modalError('Enter a video title.');return false}e.media.push({id:uid('M'),type:'youtube',title:value(fd,'title'),videoId:id,owner:actorId(),caption:'',tags:[],visibility:value(fd,'visibility')});commit('YouTube link added')},'Add to gallery');
  const update=()=>{const id=parseYouTube($('#f-url').value);$('#yt-preview').innerHTML=id?'<div class="row">'+preview({type:'youtube',title:''})+'<div>Video preview<br><b>'+esc($('#f-title').value||'YouTube video')+'</b><br><span class="muted">YouTube · '+id+'</span></div></div>':'Paste a valid YouTube link to preview.';const thumb=$('#yt-preview .media-preview');if(thumb){thumb.style.width='160px';thumb.style.flexShrink='0'}};
  $('#f-url').addEventListener('input',update);$('#f-title').addEventListener('input',update)
 }
 let viewer={eventId:null,ids:[],index:0};
-function openViewer(e,m){viewer={eventId:e.id,ids:(route==='photos'?e.media.filter(x=>x.type==='image'&&x.tags.includes(employeeId)&&x.visibility==='published'):visibleMedia(e)).map(x=>x.id),index:0};viewer.index=Math.max(0,viewer.ids.indexOf(m.id));drawViewer()}
-function drawViewer(){const e=db.events.find(x=>x.id===viewer.eventId),m=e?.media.find(m=>m.id===viewer.ids[viewer.index]);if(!m){closeModal();return}const manage=isAdmin()&&(detailFrom==='manage'||route==='photos'),owner=m.owner===employeeId,canTag=m.type==='image'&&(manage||invitation(e)?.rsvp==='Accepted');
- let item=m.type==='image'&&m.data?'<img alt="'+esc(m.title)+'" src="'+esc(m.data)+'">':m.type==='video'&&m.data?'<video controls src="'+esc(m.data)+'"></video>':m.type==='youtube'&&m.videoId?'<div style="width:100%">'+preview(m,'play-youtube','data-id="'+m.videoId+'"')+'<div class="center" style="padding:8px"><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+m.videoId+'">Open in YouTube ↗</a></div></div>':preview(m);
- showModal(m.title,'<div class="viewer" id="viewer-body">'+(viewer.index>0?'<button type="button" class="nav-arrow prev" data-action="previous" aria-label="Previous media">‹</button>':'')+item+(viewer.index<viewer.ids.length-1?'<button type="button" class="nav-arrow next" data-action="next" aria-label="Next media">›</button>':'')+'</div><div class="toolbar"><span class="muted">'+(viewer.index+1)+' / '+viewer.ids.length+' · '+esc(e.title)+'</span><div class="row">'+(canTag?btn('Tag people','tag'):'')+(m.data?btn('Download','download-media'):'')+(manage&&m.visibility==='pending'?btn('Approve','approve-media','primary'):'')+(manage||owner?btn('Delete','delete-media','danger'):'')+'</div></div>'+(m.type==='image'?'<div class="tag-list">'+(m.tags.map(id=>'<span class="tag">'+esc(emp(id)?.name||id)+'</span>').join('')||'<span class="muted">No people tagged</span>')+'</div>':''),null,'',true)
+function openViewer(e,m){
+ if(!canViewMedia(m))return;
+ const items=route==='photos'?personalMedia(e):visibleMedia(e);
+ const ids=items.map(x=>x.id),index=ids.indexOf(m.id);
+ if(index<0)return;
+ viewer={eventId:e.id,ids,index};
+ drawViewer();
 }
-function currentMedia(){let e=db.events.find(x=>x.id===viewer.eventId);return {e,m:e?.media.find(x=>x.id===viewer.ids[viewer.index])}}
-function tagPeople(e,m){showModal('Tag people',db.employees.map(x=>'<label class="check-field"><input type="checkbox" name="tags" value="'+x.id+'"'+checked(m.tags.includes(x.id))+'>'+esc(x.name)+' <span class="muted">'+x.id+'</span></label>').join(''),fd=>{m.tags=fd.getAll('tags');commit('People tagged')},'Save')}
+function drawViewer(){
+ const {e,m}=currentMedia();
+ if(!e||!m||!canViewMedia(m)){closeModal();return}
+ const manage=canManageMedia(m),canTag=canTagMedia(e,m);
+ const taggedOnly=!manage&&m.type==='image'&&m.tags?.includes(employeeId);
+ const item=m.type==='image'&&m.data?'<img alt="'+esc(m.title)+'" src="'+esc(m.data)+'">':m.type==='video'&&m.data?'<video controls src="'+esc(m.data)+'"></video>':m.type==='youtube'&&m.videoId?'<div style="width:100%">'+preview(m,'play-youtube','data-id="'+esc(m.videoId)+'"')+'<div class="center" style="padding:8px"><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v='+esc(m.videoId)+'">Open in YouTube &#8599;</a></div></div>':preview(m);
+ const navigation=(viewer.index>0?'<button type="button" class="nav-arrow prev" data-action="previous" aria-label="Previous media">&#8249;</button>':'')+item+(viewer.index<viewer.ids.length-1?'<button type="button" class="nav-arrow next" data-action="next" aria-label="Next media">&#8250;</button>':'');
+ const toolbar='<div class="media-viewer-info"><div class="muted">'+(viewer.index+1)+' / '+viewer.ids.length+' &middot; '+esc(e.title)+'</div><div class="media-viewer-uploader">Uploaded by <b>'+esc(uploaderName(m))+'</b>'+(isMediaOwner(m)?' <span class="subtle">(You)</span>':'')+(m.visibility==='pending'?' <span class="media-pending">Pending approval</span>':'')+'</div>'+(m.caption?'<p class="media-viewer-caption">'+esc(m.caption)+'</p>':'')+'</div>'+
+ '<div class="toolbar media-viewer-actions"><div class="row">'+(canTag?btn('Tag people','tag'):'')+(m.data?btn('Download','download-media'):'')+'</div><div class="row">'+(isAdmin()&&m.visibility==='pending'?btn('Approve','approve-media','primary'):'')+
+ (manage?btn('Edit details','edit-media')+btn('Delete','delete-media','danger'):'')+'</div></div>';
+ showModal(m.title,'<div class="viewer" id="viewer-body">'+navigation+'</div>'+toolbar+
+ (m.type==='image'?'<div class="tag-list">'+((m.tags||[]).map(id=>'<span class="tag">'+esc(emp(id)?.name||id)+'</span>').join('')||'<span class="muted">No people tagged</span>')+'</div>':'')+
+ (taggedOnly?'<div class="muted">Only the uploader or an admin can delete this photo.</div>':''),null,'',true)
+}
+function currentMedia(){const e=db.events.find(x=>x.id===viewer.eventId);return {e,m:e?.media.find(x=>x.id===viewer.ids[viewer.index])}}
+function editMedia(e,m){
+ if(!canManageMedia(m)||!canViewMedia(m))return;
+ const type=mediaType(m);
+ const youtube=m.type==='youtube'?fInput('YouTube URL','media-url',m.videoId?'https://www.youtube.com/watch?v='+m.videoId:'','url',false,'placeholder="https://youtu.be/..."'):'';
+ showModal('Edit media details','<p class="muted">'+esc(type)+' &middot; Uploaded by '+esc(uploaderName(m))+'</p>'+
+ fInput('Title','media-title',m.title,'text',true,'maxlength="160"')+
+ field('Description (optional)','media-caption','<textarea id="f-media-caption" name="media-caption" rows="3" maxlength="1000">'+esc(m.caption||'')+'</textarea>')+youtube+
+ (m.name&&m.type!=='youtube'?'<p class="subtle">Original file: '+esc(m.name)+'</p>':''),
+ fd=>{
+  if(!canManageMedia(m))return false;
+  const title=value(fd,'media-title'),caption=value(fd,'media-caption');
+  if(!title){modalError('Enter a title.');return false}
+  if(m.type==='youtube'){
+   const raw=value(fd,'media-url');
+   const id=raw?parseYouTube(raw):'';
+   if(raw&&!id){modalError('Enter a valid YouTube video URL.');return false}
+   if(!raw&&m.videoId){modalError('Keep or enter a valid YouTube video URL.');return false}
+   m.videoId=id;
+  }
+  m.title=title;m.caption=caption;
+  commit('Media details updated');
+ },'Save');
+}
+function deleteMedia(e,m){
+ if(!e||!canManageMedia(m)||!e.media.includes(m))return;
+ confirmModal('Delete media','Delete “'+m.title+'” from the gallery for everyone?',()=>{
+  const index=e.media.indexOf(m);
+  if(index<0||!canManageMedia(e.media[index])){
+   modalError('This item is unavailable or you no longer have permission to delete it.');
+   return false;
+  }
+  e.media.splice(index,1);commit('Media removed')
+ },'Delete');
+}
+function tagPeople(e,m){
+ if(!canTagMedia(e,m))return;
+ const acceptedIds=new Set(accepted(e).map(p=>p.employeeId));
+ const employees=db.employees.filter(person=>acceptedIds.has(person.id));
+ const initial=m.tags||[];
+ const hint='Only employees who accepted this event can be tagged. Check-in is optional.';
+ if(!employees.length&&!initial.length){
+  showModal('Tag people',empty('No employees have accepted this event yet.',hint));
+  return;
+ }
+ employeePicker({
+  title:'Tag people',actionLabel:'Save',employees,initial,
+  hint:hint+(initial.some(id=>!acceptedIds.has(id))?' Saving will remove tags for employees who have not accepted.':''),
+  onApply(ids){
+   if(!canTagMedia(e,m))return false;
+   const current=new Set(accepted(e).map(p=>p.employeeId));
+   m.tags=ids.filter(id=>current.has(id));
+   commit(m.tags.length?'People tagged':'Tags removed');
+  }
+ });
+}
 function download(data,name){const a=document.createElement('a');a.href=data;a.download=name;document.body.append(a);a.click();a.remove()}
 function help(){showModal('Demo guide','<ol class="stack"><li><b>Admin</b> → Manage Events → Customer Service Workshop (Draft). Add check-in rounds, questions, agenda and invite employees.</li><li>Publish / Send invitations. Switch to <b>Employee</b> (choose an invited employee). Open My Invitations and accept after answering required questions.</li><li>Switch back to Admin → Manage Events → Live Check-in. Choose a round, Open / Close, Check in or Undo. A person can check in once in each round.</li><li>Gallery: select files or add a YouTube link. Preview media, tag employees, approve uploads and use My Photos.</li><li>Statistics: review RSVP, unique attendance, round counts and questionnaire answers.</li></ol><p class="muted">All events, uploads and invitations are simulated locally. Reset demo data restores the original JSON.</p>',null,'',true)}
 
@@ -939,8 +1134,11 @@ async function act(a,b){
  switch(a){
  case 'nav':go(b.dataset.value);break;
  case 'open':openEvent(id);break;
- case 'back':go(detailFrom);break;
+ case 'back':go(detailFrom,true);break;
  case 'filter':filter=b.dataset.value;render();break;
+ case 'filter-people':filterPeople();break;
+ case 'clear-people':setPeopleFilter([]);break;
+ case 'photo-mode':if(route==='photos'&&['tagged','uploads'].includes(b.dataset.value)){photoMode=b.dataset.value;photoFilter='all';renderPhotos()}break;
  case 'tab':tab=b.dataset.value;roundId=null;employeeSearch='';render();break;
  case 'create':if(isAdmin())editEvent();break;
  case 'edit-event':if(admin)editEvent(e);break;
@@ -969,20 +1167,21 @@ async function act(a,b){
  case 'results':if(admin)results(e);break;
  case 'upload':if(canUpload(e))fileDialog(e);break;
  case 'youtube':if(canUpload(e))youtubeDialog(e);break;
- case 'view-media':{let ev=db.events.find(x=>x.id===b.dataset.event),m=ev?.media.find(x=>x.id===id);if(m)openViewer(ev,m);break}
- case 'previous':viewer.index--;drawViewer();break;
- case 'next':viewer.index++;drawViewer();break;
+ case 'view-media':{let ev=db.events.find(x=>x.id===b.dataset.event),m=ev?.media.find(x=>x.id===id);if(m&&canViewMedia(m))openViewer(ev,m);break}
+ case 'previous':if(viewer.index>0){viewer.index--;drawViewer()}break;
+ case 'next':if(viewer.index<viewer.ids.length-1){viewer.index++;drawViewer()}break;
  case 'play-youtube':if(/^[\w-]{11}$/.test(id)){b.outerHTML='<iframe title="YouTube player" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1" allow="autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>'}break;
- case 'tag':{let {e,m}=currentMedia();if(m)tagPeople(e,m);break}
- case 'download-media':{let {m}=currentMedia();if(m?.data)download(m.data,m.title);break}
- case 'approve-media':{let {m}=currentMedia();if(isAdmin()&&m){m.visibility='published';commit('Media approved');drawViewer()}break}
- case 'delete-media':{let {e,m}=currentMedia();if(m&&(isAdmin()||m.owner===employeeId))confirmModal('Delete media','Remove '+m.title+' from the demo gallery?',()=>{e.media=e.media.filter(x=>x.id!==m.id);commit('Media removed')},'Delete');break}
+ case 'tag':{let {e,m}=currentMedia();if(e&&m&&canTagMedia(e,m))tagPeople(e,m);break}
+ case 'download-media':{let {m}=currentMedia();if(m?.data&&canViewMedia(m))download(m.data,m.name||m.title);break}
+ case 'approve-media':{let {m}=currentMedia();if(isAdmin()&&m?.visibility==='pending'){m.visibility='published';commit('Media approved');drawViewer()}break}
+ case 'edit-media':{let {e,m}=currentMedia();if(e&&canManageMedia(m))editMedia(e,m);break}
+ case 'delete-media':{const {e,m}=currentMedia();deleteMedia(e,m);break}
  case 'close-modal':closeModal();break;
  }
 }
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button[data-action]');if(!b||b.disabled)return;try{await act(b.dataset.action,b)}catch(err){notify('Demo error: '+err.message);console.error(err)}});
 document.addEventListener('input',ev=>{if(ev.target.id==='event-search'){search=ev.target.value;$('#event-list').innerHTML=eventCards()}else if(ev.target.id==='employee-search'){employeeSearch=ev.target.value;const e=event(),r=e.rounds.find(x=>x.id===roundId);let tables=app.querySelectorAll('table');tables[tables.length-1].tBodies[0].innerHTML=employeeRows(e,r)}});
-document.addEventListener('change',ev=>{if(ev.target.id==='role'){role=ev.target.value;go(role==='admin'?'manage':'events')}else if(ev.target.id==='employee'){employeeId=ev.target.value;go('invitations')}else if(ev.target.id==='round-select'){roundId=ev.target.value;employeeSearch='';render()}else if(ev.target.id==='photo-filter'){photoFilter=ev.target.value;renderPhotos()}});
+document.addEventListener('change',ev=>{if(ev.target.id==='role'){role=ev.target.value;go(role==='admin'?'manage':'events')}else if(ev.target.id==='employee'){employeeId=ev.target.value;go('invitations')}else if(ev.target.id==='round-select'){roundId=ev.target.value;employeeSearch='';render()}else if(ev.target.id==='photo-filter'){photoFilter=ev.target.value;renderPhotos()}else if(ev.target.id==='event-year'){eventYear=ev.target.value;render();$('#event-year').focus()}});
 $('#menu').addEventListener('click',()=>$('#sidebar').classList.toggle('collapsed'));
 $('#help').addEventListener('click',help);
 $('#notifications').addEventListener('click',()=>{const pending=db.events.filter(e=>e.status==='Published'&&invitation(e)?.rsvp==='Pending');showModal('Notifications',pending.length?pending.map(e=>'<div class="q-card">'+esc(e.title)+'<div class="muted">Invitation awaiting response</div></div>').join(''):empty('No pending invitations'))});

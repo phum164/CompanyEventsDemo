@@ -27,6 +27,21 @@ Open http://localhost:8000/index.html. Serving over HTTP allows JavaScript to fe
 9. Switch to Employee and **My Photos** to see tagged photos. Admin **Statistics** shows RSVP counts, distinct attendees, round counts and survey responses.
 10. Edit a published event and choose **Complete event** to close all rounds and make it a past event. Reset using **Reset demo data** in the side navigation.
 
+## Event and photo filters
+- In **Events**, **My Invitations** and **Manage Events**, choose a start year and combine it with search, All / Upcoming / Past and **Tagged people**. A matching event has a visible photo tagged with at least one selected employee. Try **2026** and **Employee 002** to find Company Sports Day in the sample data.
+- The event's **Gallery** opens with the selected people. Changing the Gallery filter leaves the event list filters intact when you go back. In **My Photos**, the year narrows the event dropdown and the people filter applies within Tagged photos or My uploads.
+- **Tagged people** and **Tag people** use the same Project / Team and Employee picker as invitations. Use **View selected** to review the list. **Apply** filters the current view and **Clear** removes the people filter. Only **Save** in Tag people changes photo tags, including when you deselect everyone.
+
+- **Tag people** only lists employees whose RSVP is **Accepted** for that event, even when selecting an entire team. Check-in is optional. Saving a photo's tags also removes any old tags for employees who have not accepted.
+
+## Media ownership
+- Being tagged gives no deletion rights. Only the uploader or an admin can delete a photo from **Gallery** or **My Photos**. Removing a tag leaves the photo in the gallery. In the sample data, Employee 002 uploaded **Team photo** and is also tagged in it.
+- Every Gallery card displays the uploader (employee name or Admin), media type and approval status where applicable. The uploader is resolved from the existing `owner` ID in the mock data, so existing browser data does not need to be reset.
+- Owners and admins can open **Manage / Edit details** on photos, videos, YouTube links and files, edit the title and description, change a YouTube URL, or remove the media. For a photo they can edit its tags. The original file bytes are retained when editing metadata.
+- Other employees can view published content, download local files, and use the previously available tagging function if they have accepted the event; they cannot change its title/description/link or delete it. Only admins can approve pending uploads.
+- **My Photos / My uploads** lists all of the current user's media across events (including pending uploads). The Tagged photos tab retains the original photo tagging view.
+- Ownership and approvals are simulated in browser JavaScript, not enforced by a server. Public hosting must only contain fictional data.
+
 ## Invitations
 - Invite by **Project / Team** or by **Employee**. Expand a group to choose specific members, or use its checkbox to select all available members. A partially selected group displays an indeterminate checkbox.
 - Search a project, team, employee name, ID or department. The same selection is kept across modes and overlapping teams; the footer counts unique employees.

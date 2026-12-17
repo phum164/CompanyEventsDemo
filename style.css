@@ -30,7 +30,21 @@ fieldset.answer-field{display:block}
 .answer-error{color:var(--red);font-size:13px;margin-top:7px}
 .invalid-answer{border-color:#c33;background:#fff7f7}
 
-/* Invitation picker: shared selection across project/team and employee views. */
+/* Event and photo filters */
+.filter-bar{margin-bottom:16px}
+.filter-bar .segmented{margin:0}
+.filter-bar select,.filter-bar .btn{height:30px}
+#event-year{min-width:108px}
+.active-filter{background:#e7f1fa;color:var(--blue-dark)}
+.filter-names{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){
+ .filter-bar .segmented{width:100%}
+ .filter-bar .segmented button{flex:1;min-width:0}
+ .filter-bar select,.filter-bar .btn{flex:1 1 auto;min-width:0;height:34px}
+ .filter-names{flex:1 0 65%}
+}
+
+/* Shared employee picker for invitations, photo tags and filters. */
 .invite-picker .segmented{margin-bottom:12px}
 .invite-picker .segmented button{min-width:128px;padding:8px 14px}
 .invite-search{margin-bottom:10px}
@@ -66,3 +80,36 @@ fieldset.answer-field{display:block}
 @media(max-width:600px){.invite-team-title small{display:none}.invite-member{padding-left:28px}.invite-team-count{white-space:normal}.invite-summary{width:100%;justify-content:space-between}.invite-summary~.btn{margin-left:auto}#dialog-actions:has(.invite-summary){flex-wrap:wrap}.invite-already-label{font-size:11px;white-space:normal}}
 
 label.invite-person:not(.invite-already){cursor:pointer}
+@media(max-width:400px){
+ .demo-label{display:none}
+ .role-label{gap:0}
+ .role-label select{padding-inline:3px}
+ .invite-picker .segmented{width:100%}
+ .invite-picker .segmented button{min-width:0;flex:auto;padding:8px 4px}
+ .invite-team-head,.invite-person{gap:6px;padding:9px 6px}
+ .invite-member{padding-left:16px}
+ .invite-team-title,.invite-person-text{overflow-wrap:anywhere}
+ .invite-team-count{max-width:32%}
+}
+@media(max-width:370px){
+ .shell:has(#employee-wrap:not([hidden])) .brand{display:none}
+}
+
+/* Gallery uploader and owner controls */
+.media-card{display:flex;flex-direction:column}
+.media-card .media-preview{flex-shrink:0}
+.media-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}
+.media-title{overflow-wrap:anywhere;line-height:1.35}
+.media-info .media-type{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.media-uploader{display:flex;flex-direction:column;gap:2px;line-height:1.3;min-width:0;border-top:1px solid var(--line);padding-top:6px;margin-top:3px;width:100%;overflow-wrap:anywhere}
+.media-uploader-label{font-size:11px;color:var(--muted)}
+.media-uploader-name{font-size:13px;color:var(--text);font-weight:600}
+.media-pending{font-size:12px;color:var(--orange)}
+.media-caption{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:2px 0;color:var(--muted)}
+.media-card .media-caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media-card-actions{margin-top:auto;padding-top:5px;width:100%;display:flex;justify-content:flex-end}
+.media-viewer-info{padding:12px 0 8px}
+.media-viewer-uploader{margin-top:6px;font-size:13px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.media-viewer-caption{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+.media-viewer-actions{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.media-mode{margin-bottom:12px}
