@@ -47,7 +47,7 @@ Open http://localhost:8000/index.html. Serving over HTTP allows JavaScript to fe
 - Invite by **Project / Team** or by **Employee**. Expand a group to choose specific members, or use its checkbox to select all available members. A partially selected group displays an indeterminate checkbox.
 - Search a project, team, employee name, ID or department. The same selection is kept across modes and overlapping teams; the footer counts unique employees.
 - **View selected** shows the selected employees and allows removal before submitting. Existing participants remain visible as Already added (draft) or Already invited (published), without allowing duplicate invitations.
-- Adding invitees to a draft does not publish it. Published events simulate sending invitations immediately. No real invitations are sent.
+- Draft invitees show **Not sent** and do not count as invited until you confirm **Publish / Send invitations**. Publishing changes their RSVP to **Pending** and removes the publish button. For a published event, use **Participants / Invite employees** to send invitations to new employees only. All invitations are simulated.
 - The sample directory contains ERP Rollout, Employee Portal and Basis Team with overlapping membership. The demo adds this directory to existing local data automatically.
 
 ## Questionnaire answers

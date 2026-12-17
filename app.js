@@ -87,7 +87,7 @@ function renderDetail(e){
  if(!admin&&e.status==='Published'&&p?.rsvp!=='Accepted'){renderInvitation(e,p);return}
  const tabs=admin?['Information','Questionnaire','Participants','Live Check-in','Gallery','Statistics']:['Information',...(p?.rsvp==='Accepted'&&e.questions.length?['Questionnaire']:[]),'Gallery'];
  if(!tabs.includes(tab))tab='Information';
- const actions=admin?link('Edit event','edit-event',disabled(e.status==='Cancelled'))+(e.status==='Draft'||e.status==='Published'?link('Publish / Send invitations','publish'):''):'';
+ const actions=admin?link('Edit event','edit-event',disabled(e.status==='Cancelled'))+(e.status==='Draft'?link('Publish / Send invitations','publish'):''):'';
  const content=tab==='Information'?information(e,admin):tab==='Questionnaire'?questions(e,admin):tab==='Participants'?participants(e):tab==='Live Check-in'?checkin(e):tab==='Gallery'?gallery(e):statistics(e);
  app.innerHTML=header(e.title,actions,true)+'<div class="content detail"><div class="event-meta">'+status(admin?e.status:isCompleted(e)?'Past event':p?.rsvp==='Accepted'?'Attending':e.status)+'<br>'+esc(fmtDate(e))+'<br>'+esc(e.venue)+'</div><div class="tabs" role="tablist">'+tabs.map(t=>'<button role="tab" aria-selected="'+(t===tab)+'" class="'+(t===tab?'active':'')+'" data-action="tab" data-value="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div><section class="tab-body">'+content+'</section></div>';
 }
@@ -115,7 +115,16 @@ function checkin(e){
 }
 function employeeRows(e,r){let list=r?accepted(e).filter(p=>(emp(p.employeeId)?.name+' '+p.employeeId).toLowerCase().includes(employeeSearch.toLowerCase())):[];return list.map(p=>{const at=r.checkIns[p.employeeId];return '<tr><td><strong>'+esc(emp(p.employeeId)?.name||p.employeeId)+'</strong><div class="muted">'+esc(p.employeeId)+'</div></td><td>Accepted</td><td>'+esc(at?new Date(at).toLocaleString('en-GB',{hour12:false}):'')+'</td><td>'+btn(at?'Undo':'Check in',at?'undo':'check-in','mini','data-id="'+p.employeeId+'"'+disabled(e.status!=='Published'||!r.open))+'</td></tr>'}).join('')||cellEmpty(4)}
 function statistics(e){
- const counts={Invited:e.participants.length,Accepted:accepted(e).length,Pending:e.participants.filter(p=>p.rsvp==='Pending').length,Declined:e.participants.filter(p=>p.rsvp==='Declined').length,'Actual attendance':attended(e).size,'Accepted not arrived':accepted(e).filter(p=>!hasAttended(e,p.employeeId)).length};
+ const unsent=e.participants.filter(p=>p.rsvp==='Not sent').length;
+ const counts={
+  Invited:e.participants.length-unsent,
+  ...(e.status==='Draft'||unsent?{'Not sent':unsent}:{}),
+  Accepted:accepted(e).length,
+  ...(e.status==='Draft'?{}:{Pending:e.participants.filter(p=>p.rsvp==='Pending').length}),
+  Declined:e.participants.filter(p=>p.rsvp==='Declined').length,
+  'Actual attendance':attended(e).size,
+  'Accepted not arrived':accepted(e).filter(p=>!hasAttended(e,p.employeeId)).length
+ };
  return '<div class="stats">'+Object.entries(counts).map(([k,v])=>esc(k)+': <b>'+v+'</b><br>').join('')+'</div>'+btn('View survey responses','results')+(e.rounds.length?'<div class="section-gap"><h2>Attendance by round</h2>'+table(['Round','Date','Checked in','Status'],e.rounds.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.date)+'</td><td>'+Object.keys(r.checkIns).length+' / '+counts.Accepted+'</td><td>'+status(r.open?'Open':'Closed')+'</td></tr>').join(''))+'</div>':'');
 }
 const actorId=()=>isAdmin()?'ADMIN':employeeId;
@@ -198,7 +207,8 @@ function inviteDialog(e){
   title:'Invite employees',actionLabel:e.status==='Published'?'Send invitations':'Add employees',requireSelection:true,allowInviteAll:true,
   invited:new Set(e.participants.map(p=>p.employeeId)),existingLabel:e.status==='Draft'?'Already added':'Already invited',
   onApply(ids){
-   ids.forEach(employeeId=>e.participants.push({employeeId,rsvp:'Pending',reason:'',answers:{}}));
+   const rsvp=e.status==='Draft'?'Not sent':'Pending';
+   ids.forEach(employeeId=>e.participants.push({employeeId,rsvp,reason:'',answers:{}}));
    commit(e.status==='Published'?'Invitations sent to '+ids.length+' employee(s) (demo)':ids.length+' employee(s) added to draft');
   }
  });
@@ -314,7 +324,15 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
  reviewBtn.addEventListener('click',()=>{review=!review;list.scrollTop=0;draw()});
  draw();
 }
-function publish(e){confirmModal('Publish / Send invitations',e.status==='Draft'?'Publish this event and make invitations available to the invited employees?':'Send invitations to the employees in this event? (Demo only)',()=>{e.status='Published';commit('Event published · invitations sent (demo)')},'Publish')}
+function publish(e){
+ if(e.status!=='Draft')return;
+ confirmModal('Publish / Send invitations','Publish this event and send invitations to the selected employees?',()=>{
+  if(e.status!=='Draft')return;
+  e.participants.forEach(p=>{if(p.rsvp==='Not sent')p.rsvp='Pending'});
+  e.status='Published';
+  commit('Event published · invitations sent (demo)');
+ },'Publish');
+}
 const isChoice=q=>['single','multiple','yesno','rating'].includes(q.type);
 function answerOptions(q){
  if(q.type==='yesno')return ['Yes','No'];
@@ -572,6 +590,10 @@ $('#reset').addEventListener('click',()=>confirmModal('Reset demo data','Restore
 async function init(){
  try{const embedded=$('#mock-json');seed=embedded?JSON.parse(embedded.textContent):null;if(!seed){const res=await fetch('./mock-data.json');if(!res.ok)throw Error('Unable to load mock JSON');seed=await res.json()}
  try{db=JSON.parse(localStorage.getItem(KEY))||JSON.parse(JSON.stringify(seed));if(!Array.isArray(db.events)||!Array.isArray(db.employees))throw Error()}catch{db=JSON.parse(JSON.stringify(seed))}
+ // Earlier versions marked draft invitees as pending before publication.
+ for(const e of db.events){
+  if(e.status==='Draft')e.participants.forEach(p=>{if(p.rsvp==='Pending')p.rsvp='Not sent'});
+ }
  if(!Array.isArray(db.teams))db.teams=JSON.parse(JSON.stringify(seed.teams||[]));
  db.employees.forEach(person=>{if(!person.primaryProjectId){const base=seed.employees.find(x=>x.id===person.id);if(base?.primaryProjectId)person.primaryProjectId=base.primaryProjectId}});
  render();if(innerWidth<=680)$('#sidebar').classList.add('collapsed');
