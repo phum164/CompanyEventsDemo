@@ -45,7 +45,9 @@ fieldset.answer-field{display:block}
 }
 
 /* Shared employee picker for invitations, photo tags and filters. */
-.invite-picker .segmented{margin-bottom:12px}
+.invite-toolbar .segmented{margin:0}
+#invite-all{min-height:34px}
+@media(max-width:480px){#invite-all{width:100%}}
 .invite-picker .segmented button{min-width:128px;padding:8px 14px}
 .invite-search{margin-bottom:10px}
 .invite-search input{height:34px}

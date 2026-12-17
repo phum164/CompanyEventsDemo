@@ -195,7 +195,7 @@ function questionDialog(e,q=null){
 }
 function inviteDialog(e){
  employeePicker({
-  title:'Invite employees',actionLabel:e.status==='Published'?'Send invitations':'Add employees',requireSelection:true,
+  title:'Invite employees',actionLabel:e.status==='Published'?'Send invitations':'Add employees',requireSelection:true,allowInviteAll:true,
   invited:new Set(e.participants.map(p=>p.employeeId)),existingLabel:e.status==='Draft'?'Already added':'Already invited',
   onApply(ids){
    ids.forEach(employeeId=>e.participants.push({employeeId,rsvp:'Pending',reason:'',answers:{}}));
@@ -215,8 +215,9 @@ function filterPeople(){
   onApply:setPeopleFilter
  });
 }
-function employeePicker({title,actionLabel,employees=db.employees,initial=[],invited=new Set(),existingLabel='',requireSelection=false,hint:selectionHint,onApply}){
+function employeePicker({title,actionLabel,employees=db.employees,initial=[],invited=new Set(),existingLabel='',requireSelection=false,allowInviteAll=false,hint:selectionHint,onApply}){
  const personById=new Map(employees.map(person=>[person.id,person]));
+ const invitees=allowInviteAll?[...personById.keys()].filter(id=>!invited.has(id)):[];
  const selected=new Set([...initial].filter(id=>personById.has(id)));
  const members=team=>[...new Set(team.memberIds||[])].map(id=>personById.get(id)).filter(Boolean);
  const teams=db.teams.filter(team=>members(team).length);
@@ -224,7 +225,10 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
  const expanded=new Set(teams.length?[teams[0].id]:[]);
  const searchCollapsed=new Set();
  let mode=teams.length?'teams':'employees',query='',review=false;
- const body='<div class="invite-picker"><div class="segmented invite-modes" role="group" aria-label="Select by"><button type="button" data-invite-mode="teams" class="active" aria-pressed="true">Project / Team</button><button type="button" data-invite-mode="employees" aria-pressed="false">Employee</button></div><div class="search invite-search"><input id="invite-search" type="search" placeholder="Search project, team or employee" aria-label="Search project, team or employee"></div><div id="invite-list" class="invite-list" role="region" aria-label="Selectable employees"></div><p class="muted invite-hint" id="invite-hint"></p></div>';
+ const body='<div class="invite-picker"><div class="toolbar invite-toolbar">'+
+  '<div class="segmented invite-modes" role="group" aria-label="Select by"><button type="button" data-invite-mode="teams" class="active" aria-pressed="true">Project / Team</button><button type="button" data-invite-mode="employees" aria-pressed="false">Employee</button></div>'+
+  (allowInviteAll?'<button type="button" id="invite-all" class="btn"></button>':'')+'</div>'+
+  '<div class="search invite-search"><input id="invite-search" type="search" placeholder="Search project, team or employee" aria-label="Search project, team or employee"></div><div id="invite-list" class="invite-list" role="region" aria-label="Selectable employees"></div><p class="muted invite-hint" id="invite-hint"></p></div>';
  showModal(title,body,()=>{
   const ids=[...selected].filter(id=>personById.has(id)&&!invited.has(id));
   if(requireSelection&&!ids.length){modalError('Select at least one employee.');return false}
@@ -233,7 +237,7 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
  const root=$('.invite-picker',form),searchBox=$('#invite-search',root),list=$('#invite-list',root),hint=$('#invite-hint',root);
  const actions=$('#dialog-actions'),submit=actions.querySelector('button[type=submit]');
  actions.insertAdjacentHTML('afterbegin','<div class="invite-summary"><strong id="invite-count" aria-live="polite">0 selected</strong><button type="button" class="link" id="invite-review" aria-pressed="false">View selected</button></div>');
- const count=$('#invite-count'),reviewBtn=$('#invite-review');
+ const count=$('#invite-count'),reviewBtn=$('#invite-review'),inviteAll=$('#invite-all',root);
  const norm=v=>String(v??'').toLowerCase();
  const employeeMatch=person=>norm([person.name,person.id,person.department].join(' ')).includes(query);
  const groupMatch=team=>norm([team.name,team.type].join(' ')).includes(query);
@@ -261,7 +265,11 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
  }
  function draw(focusKey=null){
   root.querySelectorAll('[data-invite-mode]').forEach(b=>{const active=b.dataset.inviteMode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
-  root.querySelector('.invite-modes').hidden=review;
+  root.querySelector('.invite-toolbar').hidden=review;
+  if(inviteAll){
+   inviteAll.disabled=!invitees.length;
+   inviteAll.textContent=invitees.length&&selected.size===invitees.length?'Clear selection':'Invite all ('+invitees.length+')';
+  }
   searchBox.closest('.invite-search').hidden=review;
   if(review){
    list.innerHTML='<div class="invite-review-title">Selected employees</div>'+([...selected].map(id=>personById.get(id)).filter(Boolean).map(x=>personRow(x,false,true)).join('')||empty('No employees selected'));
@@ -276,6 +284,7 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
    list.innerHTML=people.map(x=>personRow(x)).join('')||empty('No matching employees');
    hint.textContent=selectionHint||'Selection is shared with Project / Team. Existing participants cannot be selected again.';
   }
+  if(inviteAll&&!review&&!invitees.length)hint.textContent='No more employees to invite.';
   count.textContent=selected.size+' selected';
   reviewBtn.textContent=review?'Back to selection':'View selected';
   reviewBtn.setAttribute('aria-pressed',String(review));
@@ -284,6 +293,11 @@ function employeePicker({title,actionLabel,employees=db.employees,initial=[],inv
   submit.disabled=requireSelection&&!selected.size;
   if(focusKey){const [attr,id]=focusKey;[...list.querySelectorAll('['+attr+']')].find(x=>x.getAttribute(attr)===id)?.focus({preventScroll:true})}
  }
+ inviteAll?.addEventListener('click',()=>{
+  if(selected.size===invitees.length)selected.clear();
+  else invitees.forEach(id=>selected.add(id));
+  query='';searchBox.value='';searchCollapsed.clear();list.scrollTop=0;draw();
+ });
  root.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.inviteMode){mode=b.dataset.inviteMode;query='';searchBox.value='';searchCollapsed.clear();searchBox.placeholder=mode==='teams'?'Search project, team or employee':'Search employee name, ID or department';searchBox.setAttribute('aria-label',searchBox.placeholder);list.scrollTop=0;draw()}

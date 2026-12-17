@@ -43,6 +43,7 @@ Open http://localhost:8000/index.html. Serving over HTTP allows JavaScript to fe
 - Ownership and approvals are simulated in browser JavaScript, not enforced by a server. Public hosting must only contain fictional data.
 
 ## Invitations
+- **Invite all** selects everyone who is not already a participant, including employees outside the current search or team. Use **Clear selection** to start over, or review and remove individual names before confirming with **Add employees** or **Send invitations**.
 - Invite by **Project / Team** or by **Employee**. Expand a group to choose specific members, or use its checkbox to select all available members. A partially selected group displays an indeterminate checkbox.
 - Search a project, team, employee name, ID or department. The same selection is kept across modes and overlapping teams; the footer counts unique employees.
 - **View selected** shows the selected employees and allows removal before submitting. Existing participants remain visible as Already added (draft) or Already invited (published), without allowing duplicate invitations.
