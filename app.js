@@ -23,6 +23,16 @@ const canSeeEvent=e=>isAdmin()||(!['Draft','Cancelled'].includes(e.status)&&(e.a
 const accessLabel=e=>e.access==='private'?'Private':'Public';
 let lastEmployee='EMP001';
 const guestRows=(e,p)=>(e.guests||[]).filter(g=>g.employeeId===p.employeeId);
+const defaultGuestLimit=2;
+function minimumGuestLimit(e){
+ const counts=new Map();
+ for(const g of e?.guests||[])counts.set(g.employeeId,(counts.get(g.employeeId)||0)+1);
+ return Math.max(1,...counts.values());
+}
+function addGuestButton(e,count,variant=''){
+ const full=count>=e.guestLimit;
+ return btn(full?'Guest limit reached':'+ Add guest','add-guest',variant,disabled(full));
+}
 const guestList=rows=>'<ol class="guest-list">'+rows.map(g=>'<li>'+esc(g.fullName)+'</li>').join('')+'</ol>';
 const isCompleted=e=>e.status==='Completed';
 const fmtDate=e=>e.date+(e.endDate&&e.endDate!==e.date?' '+e.start+' to '+e.endDate+' '+e.end:e.start?', '+e.start+(e.end?' to '+e.end:''):e.end?', '+e.end:'');
@@ -108,11 +118,11 @@ function information(e,admin){
  const agenda=Object.entries(Object.groupBy?Object.groupBy(e.agenda,a=>a.date):e.agenda.reduce((o,a)=>((o[a.date]??=[]).push(a),o),{})).map(([date,rows])=>'<div class="agenda-date">'+esc(new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</div>'+table(['Time','Activity',...(admin?['Action']:[])],rows.map(a=>'<tr><td>'+esc(a.time)+'</td><td>'+esc(a.activity)+'</td>'+(admin?'<td>'+link('Remove','remove-agenda','data-index="'+e.agenda.indexOf(a)+'"')+'</td>':'')+'</tr>').join(''))).join('');
  const p=invitation(e);
  const settings=admin?'<div class="event-policy"><strong>'+accessLabel(e)+'</strong><span>Invitation required</span>'+
-  '<span>Guests · '+(e.allowGuests?'Allowed':'Off')+'</span>'+
-  '<span>Uploads · '+(e.uploads==='admin'?'Admin only':e.approval==='direct'?'Publish immediately':'Admin approval')+'</span>'+
+  '<span>Guests · '+(e.allowGuests?'Max '+e.guestLimit+' per employee':'Off')+'</span>'+
+  '<span>Uploads · '+(e.uploads==='admin'?'Admin only':approvalMode(e)==='direct'?'Publish immediately':'Admin approval')+'</span>'+
   '<span>Tagging · '+(e.tagging==='admin'?'Admin only':'Admin + attendees')+'</span>'+
   link('⚙ Settings','edit-settings',disabled(e.status==='Cancelled'))+'</div>':'';
- const guestAction=!admin&&e.allowGuests&&p?.rsvp==='Accepted'&&e.status==='Published'?'<div class="toolbar"><strong>Guests ('+guestRows(e,p).length+')</strong>'+btn('+ Add guest','add-guest')+'</div>':'';
+ const guestAction=!admin&&e.allowGuests&&p?.rsvp==='Accepted'&&e.status==='Published'?'<div class="toolbar"><strong>Guests ('+guestRows(e,p).length+' / '+e.guestLimit+')</strong>'+addGuestButton(e,guestRows(e,p).length)+'</div>':'';
  return settings+guestAction+(admin?btn('Edit','edit-info'):'')+(!admin&&p?.rsvp==='Accepted'&&e.status==='Published'&&!hasAttended(e,employeeId)?' '+btn('Cancel attendance','decline'):'')+'<p>'+esc(e.description||'No description')+'</p><div class="toolbar"><h2>Agenda</h2>'+(admin?btn('+ Add agenda','add-agenda'):'')+'</div>'+(agenda||empty('No agenda yet'))+'<div class="section-label">Arrival instructions</div><div class="muted">'+esc(e.arrival||'—')+'</div><div class="section-label">Dress code</div><div class="muted">'+esc(e.dress||'—')+'</div><div class="section-label">Attachments</div>'+(admin?btn('Add attachments','attachments'):'')+'<div style="margin-top:10px">'+(e.attachments.length?table(['File','Action'],e.attachments.map((a,i)=>'<tr><td>'+esc(a.name)+'</td><td>'+btn('Download','download-attachment','','data-index="'+i+'"')+(admin?' '+link('Remove','remove-attachment','data-index="'+i+'"'):'')+'</td></tr>').join('')):empty('No attachments yet'))+'</div>';
 }
 const typeNames={text:'Text (open-ended)',single:'Radio button (choose one)',multiple:'Checkbox (choose multiple)',rating:'Rating (1 to 5)',date:'Date',number:'Number',tel:'Telephone',yesno:'Yes or no'};
@@ -349,7 +359,8 @@ function visibleMedia(e){
  return e.media.filter(m=>canViewMedia(m)&&matchesPeople(m,galleryFilter)&&(!albumId||albumPath(e,m.albumId).some(a=>a.id===albumId)));
 }
 function canUpload(e){return canSeeEvent(e)&&e.status!=='Cancelled'&&(isAdmin()||(e.uploads!=='admin'&&invitation(e)?.rsvp==='Accepted'))}
-const uploadVisibility=e=>isAdmin()||e.approval==='direct'?'published':'pending';
+const approvalMode=e=>e?.approval||'direct';
+const uploadVisibility=e=>isAdmin()||approvalMode(e)==='direct'?'published':'pending';
 function personalMedia(e){
  return e.media.filter(m=>matchesPeople(m,peopleFilter)&&(photoMode==='uploads'?isMediaOwner(m):m.type==='image'&&m.visibility==='published'&&(m.tags||[]).includes(employeeId)&&e.status!=='Draft'));
 }
@@ -465,16 +476,26 @@ function eventSettings(e){
   fSelect('Event visibility','access',[['public','Public — All employees'],['private','Private — Invitees only']],e?.access||'public')+
   '<p class="muted">An invitation is required to register for either option.</p>'+
   fSelect('Guest registration','guest-mode',[['off','No guests'],['optional','Allow guests']],e?.allowGuests?'optional':'off')+
+  fInput('Maximum guests per employee','guest-limit',e?.guestLimit??defaultGuestLimit,'number',true,'min="'+minimumGuestLimit(e)+'" max="'+Number.MAX_SAFE_INTEGER+'" step="1" inputmode="numeric"')+
   '<p class="muted">After accepting, employees can add guests and answer the questionnaire for each one. Turning this off keeps existing registrations.</p>'+
   fSelect('Who can upload media?','uploads',[['accepted','Admin + attendees'],['admin','Admin only']],e?.uploads||'accepted')+
-  fSelect('Employee photos, videos, files and YouTube links','approval',[['review','Require admin approval'],['direct','Publish immediately']],e?.approval||'review')+
+  fSelect('Employee photos, videos, files and YouTube links','approval',[['review','Require admin approval'],['direct','Publish immediately']],approvalMode(e))+
   fSelect('Who can tag photos?','tagging',[['accepted','Admin + attendees'],['admin','Admin only']],e?.tagging||'accepted')+
   '<p class="muted">Attendees are employees who accepted. Only attendees can be tagged.</p></fieldset>';
 }
 function readSettings(fd){
- return {access:value(fd,'access'),uploads:value(fd,'uploads'),approval:value(fd,'approval'),tagging:value(fd,'tagging'),allowGuests:value(fd,'guest-mode')==='optional'};
+ return {access:value(fd,'access'),uploads:value(fd,'uploads'),approval:value(fd,'approval'),tagging:value(fd,'tagging'),allowGuests:value(fd,'guest-mode')==='optional',...(fd.has('guest-limit')?{guestLimit:Number(value(fd,'guest-limit'))}:{})};
 }
 function bindSettings(){
+ const mode=$('#f-guest-mode'),limit=$('#f-guest-limit');
+ const syncLimit=()=>{limit.disabled=mode.value==='off';limit.closest('.field').hidden=limit.disabled};
+ mode.addEventListener('change',syncLimit);syncLimit();
+ limit.addEventListener('invalid',()=>{
+  const panel=$('#event-options');
+  if(panel?.hidden){panel.hidden=false;$('[data-action="toggle-settings"]').setAttribute('aria-expanded','true')}
+  if(limit.validity.rangeUnderflow&&Number(limit.min)>1)limit.setCustomValidity('An employee already registered '+limit.min+' guests. Set the limit to at least '+limit.min+'.');
+ });
+ limit.addEventListener('input',()=>limit.setCustomValidity(''));
  const sync=()=>$('#f-approval').closest('.field').hidden=$('#f-uploads').value==='admin';
  $('#f-uploads').addEventListener('change',sync);sync();
 }
@@ -766,7 +787,7 @@ function resetAnswerError(card){
 }
 function myGuests(e,p){
  const rows=guestRows(e,p),active=e.status==='Published'&&e.allowGuests;
- return '<div class="toolbar"><h2>My guests ('+rows.length+')</h2>'+(active?btn('+ Add guest','add-guest','primary'):'')+'</div>'+
+ return '<div class="toolbar"><h2>My guests ('+rows.length+(active?' / '+e.guestLimit:'')+')</h2>'+(active?addGuestButton(e,rows.length,'primary'):'')+'</div>'+
   '<p class="muted">'+(active?'Guests are optional. Complete a separate questionnaire for each guest.':'Guest registration is closed.')+'</p>'+
   (rows.map(g=>'<div class="q-card"><div class="toolbar"><strong>'+esc(g.fullName)+'</strong>'+(active?link('Edit guest','guest-answers','data-id="'+esc(g.guestNo)+'"'):'')+'</div>'+
    guestDetails(g)+e.questions.map(q=>'<p>'+esc(q.title)+' · '+esc(formatAnswer(g.answers?.[q.id]))+'</p>').join('')+'</div>').join('')||empty('No guests registered'));
@@ -775,6 +796,7 @@ function guestDialog(e,id){
  const host=invitation(e);
  if(isAdmin()||!e.allowGuests||e.status!=='Published'||host?.rsvp!=='Accepted')return;
  const rows=guestRows(e,host);
+ if(!id&&rows.length>=e.guestLimit)return notify('Guest limit reached');
  const guest=id?rows.find(g=>String(g.guestNo)===id):{employeeId,guestNo:Math.max(0,...rows.map(g=>g.guestNo))+1,answers:{}};
  if(guest)answerDialog(e,false,guest);
 }
@@ -785,6 +807,7 @@ function answerDialog(e,register=false,guest=null){
  const identity=guest?guestFields(guest):'';
  showModal(adding?'Add guest':guest?'Edit guest':'Registration questions',identity+'<p class="muted answer-intro">Please complete the required questions marked with an asterisk (*).</p>'+e.questions.map(q=>answerField(q,p)).join(''),fd=>{
   const answers={...p.answers};const cards=[...form.querySelectorAll('.answer-field')];let firstError=null;
+  if(adding&&(!e.allowGuests||guestRows(e,host).length>=e.guestLimit)){modalError('Guest limit reached.');return false}
   let details;
   if(guest){
    const fullName=value(fd,'guestName'),age=value(fd,'guestAge'),gender=value(fd,'guestGender'),notes=value(fd,'guestNotes');
@@ -914,7 +937,7 @@ function editMedia(e,m){
    if(!raw&&m.videoId){modalError('Keep or enter a valid YouTube video URL.');return false}
    m.videoId=id;
   }
-  if(!isAdmin()&&e.approval!=='direct'&&(title!==m.title||caption!==(m.caption||'')||m.videoId!==originalVideo))m.visibility='pending';
+  if(!isAdmin()&&approvalMode(e)!=='direct'&&(title!==m.title||caption!==(m.caption||'')||m.videoId!==originalVideo))m.visibility='pending';
   m.albumId=value(fd,'album');m.title=title;m.caption=caption;
   commit('Media details updated');
  },'Save');
@@ -968,7 +991,7 @@ function exportEvent(e){
    ['Exported',timestamp(new Date())],['Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone],
    ['Invited',e.participants.filter(p=>p.rsvp!=='Not sent').length],
    ...['Not sent','Pending','Declined'].map(s=>[s,e.participants.filter(p=>p.rsvp===s).length]),
-   ['Registered employees',employees],['Registered guests',registered],['Registered total',employees+registered],
+   ['Maximum guests per employee',e.allowGuests?e.guestLimit:0],['Registered employees',employees],['Registered guests',registered],['Registered total',employees+registered],
    ['Employees attended',arrived],['Guests attended',actual??'Not recorded'],['Total attended',actual===null?'Not recorded':arrived+actual]]],
   ['Registered',[['Employee ID','Employee name','Guests registered','Party size','Attended','Guests present','Rounds attended'],
    ...people.map(p=>[...info(p),guestCount(p),1+guestCount(p),present(p)?'Yes':'No',present(p)?actualGuests(e,p)??'Not recorded':0,e.rounds.filter(r=>r.checkIns[p.employeeId]).length])]],
@@ -1176,6 +1199,7 @@ async function init(){
   // Retire the old count question without discarding saved answers or names.
   const legacy=q=>q.type==='guest'||(e.id==='EV001'&&q.id==='Q-NUMBER'&&q.title==='How many guests might you bring?');
   e.guests??=[];
+  e.guestLimit??=Math.max(defaultGuestLimit,minimumGuestLimit(e));
   e.allowGuests??=e.questions.some(legacy)||e.guests.length>0;
   e.questions=e.questions.filter(q=>!legacy(q));
   for(const m of e.media)if(m.owner==='ADMIN')m.owner='EMP005';

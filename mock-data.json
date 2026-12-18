@@ -68,6 +68,7 @@
     {
       "id": "EV001",
       "allowGuests": true,
+      "guestLimit": 2,
       "title": "Company New Year Party",
       "date": "2026-12-18",
       "start": "",
