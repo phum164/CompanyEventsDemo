@@ -3,37 +3,31 @@
     {
       "id": "EMP001",
       "name": "Employee 001",
-      "department": "IT",
       "primaryProjectId": "PRJ-ERP"
     },
     {
       "id": "EMP002",
       "name": "Employee 002",
-      "department": "HR",
       "primaryProjectId": "PRJ-PORTAL"
     },
     {
       "id": "EMP003",
       "name": "Employee 003",
-      "department": "Finance",
       "primaryProjectId": "PRJ-ERP"
     },
     {
       "id": "EMP004",
       "name": "Employee 004",
-      "department": "Operations",
       "primaryProjectId": "PRJ-PORTAL"
     },
     {
       "id": "EMP005",
       "name": "Employee 005",
-      "department": "Sales",
       "primaryProjectId": "PRJ-PORTAL"
     },
     {
       "id": "EMP006",
       "name": "Employee 006",
-      "department": "IT",
       "primaryProjectId": "PRJ-ERP"
     }
   ],
@@ -73,6 +67,7 @@
   "events": [
     {
       "id": "EV001",
+      "allowGuests": true,
       "title": "Company New Year Party",
       "date": "2026-12-18",
       "start": "",
@@ -157,7 +152,7 @@
         },
         {
           "id": "Q-NUMBER",
-          "title": "How many guests might you bring?",
+          "title": "How many years have you worked here?",
           "type": "number",
           "required": false,
           "options": [],
@@ -216,6 +211,10 @@
           }
         }
       ],
+      "guests": [
+        { "employeeId": "EMP002", "guestNo": 1, "fullName": "Kamon Jaidee", "age": 34, "gender": "Female", "notes": "Vegetarian meal", "answers": { "Q1": "Vegetarian" } },
+        { "employeeId": "EMP002", "guestNo": 2, "fullName": "Natee Jaidee", "age": 8, "gender": "Male", "notes": "Child seat", "answers": { "Q1": "Standard meal" } }
+      ],
       "rounds": [
         {
           "id": "R1",
@@ -240,6 +239,8 @@
     },
     {
       "id": "EV002",
+      "allowGuests": false,
+      "guests": [],
       "title": "Annual Company Trip",
       "date": "2027-01-15",
       "start": "09:00",
@@ -294,6 +295,8 @@
     },
     {
       "id": "EV003",
+      "allowGuests": false,
+      "guests": [],
       "title": "Company Sports Day",
       "date": "2026-11-20",
       "start": "",
@@ -322,7 +325,12 @@
         }
       ],
       "attachments": [],
-      "questions": [],
+      "sportsQuestionsSeeded": true,
+      "questions": [
+        { "id": "SPORT-SIZE", "title": "What is your T-shirt size?", "type": "single", "required": true, "options": ["S", "M", "L", "XL"], "start": "", "end": "2026-11-15T17:00" },
+        { "id": "SPORT-TRAVEL", "title": "Do you need a shuttle bus?", "type": "yesno", "required": true, "options": ["Yes", "No"], "start": "", "end": "" },
+        { "id": "SPORT-FOOD", "title": "Do you have any food allergies?", "type": "text", "required": false, "options": [], "start": "", "end": "" }
+      ],
       "participants": [
         {
           "employeeId": "EMP001",
@@ -358,9 +366,15 @@
           }
         }
       ],
+      "albums": [
+        { "id": "AL1", "parentId": "", "name": "Opening ceremony" },
+        { "id": "AL2", "parentId": "", "name": "Competitions" },
+        { "id": "AL3", "parentId": "AL2", "name": "Team games" }
+      ],
       "media": [
         {
           "id": "M1",
+          "albumId": "AL1",
           "type": "image",
           "title": "Opening ceremony",
           "placeholder": 0,
@@ -370,6 +384,7 @@
         },
         {
           "id": "M2",
+          "albumId": "AL1",
           "type": "image",
           "title": "Team parade",
           "placeholder": 1,
@@ -379,6 +394,7 @@
         },
         {
           "id": "M3",
+          "albumId": "AL2",
           "type": "image",
           "title": "Relay race",
           "placeholder": 2,
@@ -388,6 +404,7 @@
         },
         {
           "id": "M4",
+          "albumId": "AL3",
           "type": "image",
           "title": "Tug of war",
           "placeholder": 3,
@@ -420,6 +437,8 @@
     },
     {
       "id": "EV004",
+      "allowGuests": false,
+      "guests": [],
       "title": "Customer Service Workshop",
       "date": "2027-02-18",
       "start": "09:00",
